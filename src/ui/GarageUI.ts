@@ -17,6 +17,7 @@ import type {
 } from '../types';
 import { assessComfort, DEFAULT_RIDER } from '../ergonomics/motofit';
 import type { ShowroomPreset } from '../game/CameraController';
+import type { GoogleTilesConfig } from '../world/GoogleTilesOverlay';
 import { formatLapTime } from './RaceHUD';
 
 export interface TrackCardInfo {
@@ -47,6 +48,7 @@ export interface GarageUICallbacks {
   onUpdateFfb: (partial: Partial<FfbConfig>) => void;
   onPairWebHidFfb: () => Promise<void>;
   onUpdateHelmetCam: (partial: Partial<HelmetCamConfig>) => void;
+  onUpdateGoogleTiles?: (partial: Partial<GoogleTilesConfig>) => void;
   onUpdateWorkshop: (partial: Partial<EngineWorkshopConfig>) => void;
   onResetWorkshop: () => void;
   onHoldRev: (active: boolean) => void;
@@ -83,6 +85,7 @@ export interface GarageStateView {
   ffbStatus: FfbStatus;
   helmetCam: HelmetCamConfig;
   workshop: EngineWorkshopConfig;
+  googleTiles?: GoogleTilesConfig;
   volume: number;
   gpuName: string;
   captureTarget: string | null;
@@ -518,6 +521,30 @@ export class GarageUI {
         <div class="shead"><label for="sl-vol">Master Engine & FX Volume</label><output id="out-vol">${Math.round(state.volume * 100)}%</output></div>
         <input id="sl-vol" type="range" min="0" max="100" step="5" value="${Math.round(state.volume * 100)}" />
       </div>
+
+      <div class="sec-h" style="margin-top:14px"><span>GOOGLE 3D EARTH (CA-84 OVERLAY)</span></div>
+      <div class="toggle-list" style="margin-bottom:8px">
+        <div class="toggle-row">
+          <span>Photorealistic 3D Tiles</span>
+          <button type="button" class="toggle-btn ${state.googleTiles?.enabled ? 'on' : ''}" id="btn-google-3d">${state.googleTiles?.enabled ? 'ON' : 'OFF'}</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
+        <input
+          type="password"
+          id="inp-google-key"
+          class="roster-search"
+          placeholder="Google Map Tiles API key (optional)..."
+          value="${this.escapeAttr(state.googleTiles?.apiKey || '')}"
+        />
+        <div class="slider-row">
+          <div class="shead"><label for="sl-google-h">3D Ground Height Offset</label><output id="out-google-h">${(state.googleTiles?.heightOffsetM ?? 0) >= 0 ? '+' : ''}${state.googleTiles?.heightOffsetM ?? 0} m</output></div>
+          <input id="sl-google-h" type="range" min="-25" max="25" step="1" value="${state.googleTiles?.heightOffsetM ?? 0}" />
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.35">
+          Leave OFF or blank to ride CA-84 on the 100% free <b style="color:var(--ink)">OpenStreetMap + USGS</b> Santa Cruz Mountains terrain.
+        </div>
+      </div>
     `;
   }
 
@@ -868,6 +895,20 @@ export class GarageUI {
     // Adaptive 120Hz toggle
     this.container.querySelector('#btn-adaptive-120')?.addEventListener('click', () => {
       this.callbacks.onSetAdaptive120Hz(!this.lastState.adaptive120Hz);
+    });
+
+    // Google 3D Earth (CA-84) settings
+    this.container.querySelector('#btn-google-3d')?.addEventListener('click', () => {
+      this.callbacks.onUpdateGoogleTiles?.({ enabled: !this.lastState.googleTiles?.enabled });
+    });
+    this.container.querySelector('#inp-google-key')?.addEventListener('input', (e) => {
+      const apiKey = (e.target as HTMLInputElement).value.trim();
+      this.callbacks.onUpdateGoogleTiles?.({ apiKey });
+    });
+    bindSlider('#sl-google-h', (v) => {
+      const o = this.container.querySelector('#out-google-h');
+      if (o) o.textContent = `${v >= 0 ? '+' : ''}${v} m`;
+      this.callbacks.onUpdateGoogleTiles?.({ heightOffsetM: v });
     });
 
     // EngineSynth Acoustic Workshop controls

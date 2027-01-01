@@ -112,7 +112,7 @@ export interface ComfortAssessment {
   suggestion: string;
 }
 
-export type TrackId = 'pacific-canyon' | 'alpenpass-gp' | 'neo-tokyo' | 'redwood-mx';
+export type TrackId = 'pacific-canyon' | 'alpenpass-gp' | 'neo-tokyo' | 'redwood-mx' | 'ca-84';
 export type TimeOfDay = 'golden' | 'morning' | 'midnight';
 export type WeatherMode = 'clear' | 'damp' | 'rain' | 'storm' | 'dynamic';
 export type GameMode = 'race' | 'time-attack' | 'free-ride';

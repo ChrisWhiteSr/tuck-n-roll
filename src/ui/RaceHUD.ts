@@ -34,6 +34,7 @@ export class RaceHUD {
   private minimapCtx: CanvasRenderingContext2D;
   private minimapBounds = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
   private minimapPts: Array<{ x: number; z: number }> = [];
+  private minimapPointToPoint = false;
 
   // Cached DOM refs for zero-GC 120Hz updates
   private elPos!: HTMLElement;
@@ -198,6 +199,7 @@ export class RaceHUD {
 
   public setTrack(track: TrackRuntime): void {
     this.minimapPts = track.getMinimapPoints();
+    this.minimapPointToPoint = Boolean(track.isPointToPoint);
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const p of this.minimapPts) {
       if (p.x < minX) minX = p.x;
@@ -373,7 +375,7 @@ export class RaceHUD {
       if (i === 0) ctx.moveTo(px, pz);
       else ctx.lineTo(px, pz);
     }
-    ctx.closePath();
+    if (!this.minimapPointToPoint) ctx.closePath();
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 4;
     ctx.stroke();

@@ -1,4 +1,5 @@
 import type { TimeOfDay, TrackId } from '../types';
+import { CA84_REAL_DATA } from './ca84Data';
 
 export interface TrackControlPoint {
   x: number;
@@ -25,6 +26,7 @@ export interface TrackDefinition extends TrackCatalogEntry {
   roadWidth: number;
   targetLengthM: number;
   points: TrackControlPoint[];
+  isPointToPoint?: boolean;
   tunnelStartU?: number;
   tunnelEndU?: number;
   bridgeStartU?: number;
@@ -350,11 +352,28 @@ const DEFINITIONS: Record<TrackId, TrackDefinition> = {
     roadWidth: 12.5,
     targetLengthM: 1850,
     points: REDWOOD_POINTS
+  },
+  'ca-84': {
+    id: 'ca-84',
+    name: 'CA-84: Palo Alto → Ocean',
+    subtitle: 'Real OSM + USGS Elevation · 28.5 mi',
+    location: 'Santa Cruz Mtns, California',
+    defaultTimeOfDay: 'golden',
+    lengthLabel: '45.8 km',
+    difficulty: 'Real World',
+    description:
+      "Real GPS centerline and USGS mountain elevation of California State Route 84 from Palo Alto through Woodside, Skyline Blvd (Alice's), and La Honda redwoods to Highway 1 at the Pacific Ocean. Supports live Google 3D Tiles.",
+    accentColor: '#2ebd85',
+    previewImage: './art/track-ca84.jpg',
+    roadWidth: 10.5,
+    targetLengthM: CA84_REAL_DATA.totalMeters,
+    isPointToPoint: true,
+    points: CA84_REAL_DATA.enuPoints.map(([x, y, z]) => ({ x, y, z, bankDeg: 0 }))
   }
 };
 
 export const TRACK_CATALOG: TrackCatalogEntry[] = (
-  ['pacific-canyon', 'alpenpass-gp', 'neo-tokyo', 'redwood-mx'] as TrackId[]
+  ['pacific-canyon', 'alpenpass-gp', 'neo-tokyo', 'redwood-mx', 'ca-84'] as TrackId[]
 ).map((id) => {
   const d = DEFINITIONS[id];
   return {

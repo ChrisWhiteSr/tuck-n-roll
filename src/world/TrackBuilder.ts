@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { TrackRuntime } from '../interfaces';
 import type { TrackId, TrackPointSample, TrackQueryResult } from '../types';
 import { getTrackDefinition, type TrackControlPoint, type TrackDefinition } from './TrackData';
+import { CA84_REAL_DATA } from './ca84Data';
 
 const SAMPLE_STEP_M = 2;
 const QUERY_WINDOW = 60;
@@ -102,7 +103,14 @@ function paintAsphalt(id: TrackId, wet: boolean): HTMLCanvasElement {
   ctx.fillRect(48, 0, 18, 1024);
   ctx.fillRect(958, 0, 18, 1024);
 
-  if (id === 'pacific-canyon') {
+  if (id === 'ca-84') {
+    ctx.fillStyle = '#f7f4ea';
+    ctx.fillRect(28, 0, 26, 1024);
+    ctx.fillRect(970, 0, 26, 1024);
+    ctx.fillStyle = '#f0c93a';
+    ctx.fillRect(486, 0, 12, 1024);
+    ctx.fillRect(526, 0, 12, 1024);
+  } else if (id === 'pacific-canyon') {
     ctx.fillStyle = '#e2c14a';
     ctx.fillRect(500, 0, 8, 1024);
     ctx.fillRect(516, 0, 8, 1024);
@@ -257,11 +265,18 @@ function paintCurb(kind: 'gp' | 'street'): HTMLCanvasElement {
   return canvas;
 }
 
-function interpolateAttr(points: TrackControlPoint[], t: number, key: 'bankDeg' | 'roadWidth', fallback: number): number {
+function interpolateAttr(
+  points: TrackControlPoint[],
+  t: number,
+  key: 'bankDeg' | 'roadWidth',
+  fallback: number,
+  closed = true
+): number {
   const n = points.length;
-  const f = ((t % 1) + 1) % 1 * n;
-  const i = Math.floor(f) % n;
-  const j = (i + 1) % n;
+  if (n < 2) return fallback;
+  const f = closed ? (((t % 1) + 1) % 1) * n : clamp(t, 0, 1) * (n - 1);
+  const i = closed ? Math.floor(f) % n : Math.min(Math.floor(f), n - 2);
+  const j = closed ? (i + 1) % n : i + 1;
   const u = f - Math.floor(f);
   const a = key === 'roadWidth' ? (points[i].roadWidth ?? fallback) : points[i].bankDeg;
   const b = key === 'roadWidth' ? (points[j].roadWidth ?? fallback) : points[j].bankDeg;
@@ -289,15 +304,17 @@ function orthonormalize(sample: TrackPointSample): void {
 function buildFrames(
   curve: THREE.CatmullRomCurve3,
   def: TrackDefinition,
-  totalLength: number
+  totalLength: number,
+  sampleStepM = SAMPLE_STEP_M
 ): { samples: TrackPointSample[]; step: number } {
-  const count = Math.max(64, Math.round(totalLength / SAMPLE_STEP_M));
+  const closed = !def.isPointToPoint;
+  const count = Math.max(64, Math.round(totalLength / sampleStepM));
   const step = totalLength / count;
   const samples: TrackPointSample[] = new Array(count);
 
   for (let i = 0; i < count; i++) {
     const s = i * step;
-    const u = s / totalLength;
+    const u = closed ? s / totalLength : clamp(s / totalLength, 0, 0.999999);
     curve.getPointAt(u, _p);
     curve.getTangentAt(u, _t).normalize();
 
@@ -306,9 +323,12 @@ function buildFrames(
     _r.normalize();
     _n.crossVectors(_r, _t).normalize();
 
-    const tParam = curve.getUtoTmapping(u, u * totalLength);
-    const authoredBank = interpolateAttr(def.points, tParam, 'bankDeg', 0) * (Math.PI / 180);
-    const roadWidth = interpolateAttr(def.points, tParam, 'roadWidth', def.roadWidth);
+    const authoredBank = closed
+      ? interpolateAttr(def.points, curve.getUtoTmapping(u, u * totalLength), 'bankDeg', 0, true) * (Math.PI / 180)
+      : 0;
+    const roadWidth = closed
+      ? interpolateAttr(def.points, curve.getUtoTmapping(u, u * totalLength), 'roadWidth', def.roadWidth, true)
+      : def.roadWidth;
 
     samples[i] = {
       x: _p.x,
@@ -331,8 +351,8 @@ function buildFrames(
   }
 
   for (let i = 0; i < count; i++) {
-    const prev = samples[(i - 2 + count) % count];
-    const next = samples[(i + 2) % count];
+    const prev = samples[closed ? (i - 2 + count) % count : Math.max(0, i - 2)];
+    const next = samples[closed ? (i + 2) % count : Math.min(count - 1, i + 2)];
     const t1x = samples[i].x - prev.x;
     const t1z = samples[i].z - prev.z;
     const t2x = next.x - samples[i].x;
@@ -430,18 +450,21 @@ function buildRibbon(
   lat0: number | ((s: TrackPointSample) => number),
   lat1: number | ((s: TrackPointSample) => number),
   lift: number,
-  vScale: number
+  vScale: number,
+  closed = true,
+  stepM = SAMPLE_STEP_M
 ): THREE.BufferGeometry {
   const n = samples.length;
-  const positions = new Float32Array((n + 1) * 2 * 3);
-  const normals = new Float32Array((n + 1) * 2 * 3);
-  const uvs = new Float32Array((n + 1) * 2 * 2);
+  const rowCount = closed ? n + 1 : n;
+  const positions = new Float32Array(rowCount * 2 * 3);
+  const normals = new Float32Array(rowCount * 2 * 3);
+  const uvs = new Float32Array(rowCount * 2 * 2);
   const indices: number[] = [];
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
 
-  for (let i = 0; i <= n; i++) {
-    const sample = samples[i % n];
+  for (let i = 0; i < rowCount; i++) {
+    const sample = closed ? samples[i % n] : samples[i];
     const l0 = typeof lat0 === 'function' ? lat0(sample) : lat0;
     const l1 = typeof lat1 === 'function' ? lat1(sample) : lat1;
     roadPoint(sample, l0, lift, a);
@@ -459,15 +482,16 @@ function buildRibbon(
     normals[(i0 + 1) * 3] = sample.nx;
     normals[(i0 + 1) * 3 + 1] = sample.ny;
     normals[(i0 + 1) * 3 + 2] = sample.nz;
-    const v = (sample.s / vScale) + (i === n ? samples[0].s / vScale + (samples[n - 1].s + SAMPLE_STEP_M) / vScale - samples[0].s / vScale : 0);
-    const vv = i === n ? (samples[n - 1].s + (samples[1].s > 0 ? SAMPLE_STEP_M : SAMPLE_STEP_M)) / vScale : sample.s / vScale;
+    const vEnd = closed && i === n ? (samples[n - 1].s + stepM) / vScale : sample.s / vScale;
+    const v = (sample.s / vScale) + (closed && i === n ? samples[0].s / vScale + (samples[n - 1].s + stepM) / vScale - samples[0].s / vScale : 0);
+    const vv = closed && i === n ? (samples[n - 1].s + (samples[1].s > 0 ? stepM : stepM)) / vScale : sample.s / vScale;
     uvs[i0 * 2] = 0;
-    uvs[i0 * 2 + 1] = i === n ? (samples[n - 1].s + SAMPLE_STEP_M) / vScale : sample.s / vScale;
+    uvs[i0 * 2 + 1] = vEnd;
     uvs[(i0 + 1) * 2] = 1;
-    uvs[(i0 + 1) * 2 + 1] = i === n ? (samples[n - 1].s + SAMPLE_STEP_M) / vScale : sample.s / vScale;
+    uvs[(i0 + 1) * 2 + 1] = vEnd;
     void v;
     void vv;
-    if (i < n) {
+    if (i < rowCount - 1) {
       const r0 = i * 2;
       indices.push(r0, r0 + 1, r0 + 2, r0 + 1, r0 + 3, r0 + 2);
     }
@@ -1427,16 +1451,294 @@ function buildRedwoodScenery(
   void textures;
 }
 
+function ca84HillAtS(s: number): { left: number; right: number } {
+  const pts = CA84_REAL_DATA.enuPoints;
+  const maxI = pts.length - 1;
+  const f = clamp(s / CA84_REAL_DATA.stepMeters, 0, maxI);
+  const i = Math.min(Math.floor(f), maxI - 1);
+  const t = f - i;
+  return {
+    left: lerp(pts[i][3], pts[i + 1][3], t),
+    right: lerp(pts[i][4], pts[i + 1][4], t)
+  };
+}
+
+function ca84BiomeColor(s: number, totalLength: number, out: THREE.Color): THREE.Color {
+  const t = clamp(s / totalLength, 0, 1);
+  if (t < 0.28) {
+    return out.setRGB(0.72, 0.58, 0.28).lerp(new THREE.Color(0.14, 0.32, 0.18), t / 0.28);
+  }
+  if (t < 0.72) {
+    return out.setRGB(0.12, 0.28, 0.16).lerp(new THREE.Color(0.08, 0.22, 0.12), (t - 0.28) / 0.44);
+  }
+  return out.setRGB(0.1, 0.24, 0.14).lerp(new THREE.Color(0.7, 0.66, 0.38), (t - 0.72) / 0.28);
+}
+
+function paintCaltransSign(text: string): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable');
+  ctx.fillStyle = '#0b6b3a';
+  ctx.fillRect(0, 0, 1024, 256);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(16, 16, 992, 224);
+  ctx.fillStyle = '#ffffff';
+  const fontSize = text.length > 26 ? 48 : text.length > 18 ? 62 : 78;
+  ctx.font = `700 ${fontSize}px Barlow Condensed, Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 512, 136);
+  return canvas;
+}
+
+function addCaltransGantry(
+  group: THREE.Group,
+  sample: TrackPointSample,
+  text: string,
+  textures: THREE.Texture[]
+): void {
+  const green = new THREE.MeshStandardMaterial({ color: 0x0b6b3a, roughness: 0.42, metalness: 0.18 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8b929a, metalness: 0.72, roughness: 0.35 });
+  const half = sample.roadWidth * 0.5 + 1.8;
+  const left = roadPoint(sample, -half, 0, new THREE.Vector3());
+  const right = roadPoint(sample, half, 0, new THREE.Vector3());
+  const postGeo = new THREE.BoxGeometry(0.32, 6.6, 0.32);
+  const postL = new THREE.Mesh(postGeo, steel);
+  const postR = new THREE.Mesh(postGeo, steel);
+  postL.position.set(left.x, left.y + 3.3, left.z);
+  postR.position.set(right.x, right.y + 3.3, right.z);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 0.5, 0.36, 0.48), green);
+  beam.position.set(sample.x, sample.y + 6.45, sample.z);
+  const basis = new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(sample.rx, sample.ry, sample.rz),
+    new THREE.Vector3(sample.nx, sample.ny, sample.nz),
+    new THREE.Vector3(sample.tx, sample.ty, sample.tz)
+  );
+  beam.quaternion.setFromRotationMatrix(basis);
+  const signTex = canvasTexture(paintCaltransSign(text), 1, 1, 8);
+  textures.push(signTex);
+  const signW = Math.min(12.5, sample.roadWidth * 1.05 + 3.2);
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(signW, 1.55),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45, metalness: 0.08 })
+  );
+  sign.position.set(sample.x + sample.nx * 5.85, sample.y + sample.ny * 5.85, sample.z + sample.nz * 5.85);
+  sign.quaternion.copy(beam.quaternion);
+  group.add(postL, postR, beam, sign);
+}
+
+function buildCa84Hillside(
+  samples: TrackPointSample[],
+  side: -1 | 1,
+  totalLength: number
+): THREE.Mesh {
+  const stride = Math.max(1, Math.round(samples.length / 2200));
+  const rows: TrackPointSample[] = [];
+  for (let i = 0; i < samples.length; i += stride) rows.push(samples[i]);
+  if (rows[rows.length - 1] !== samples[samples.length - 1]) rows.push(samples[samples.length - 1]);
+  const cols = 7;
+  const outer = 110;
+  const vertCount = rows.length * cols;
+  const positions = new Float32Array(vertCount * 3);
+  const colors = new Float32Array(vertCount * 3);
+  const indices: number[] = [];
+  const col = new THREE.Color();
+
+  for (let r = 0; r < rows.length; r++) {
+    const sample = rows[r];
+    const hills = ca84HillAtS(sample.s);
+    const delta = side < 0 ? hills.left : hills.right;
+    const half = sample.roadWidth * 0.5 + 2.4;
+    ca84BiomeColor(sample.s, totalLength, col);
+    for (let c = 0; c < cols; c++) {
+      const u = c / (cols - 1);
+      const lat = side * (half + outer * u);
+      const rise = delta * (0.2 + u * 1.85) + (8 + Math.abs(delta) * 0.55) * u * u;
+      const x = sample.x + sample.rx * lat + sample.nx * (rise * 0.02);
+      const y = sample.y + sample.ry * lat + rise - 0.6;
+      const z = sample.z + sample.rz * lat + sample.nz * (rise * 0.02);
+      const vi = (r * cols + c) * 3;
+      positions[vi] = x;
+      positions[vi + 1] = y;
+      positions[vi + 2] = z;
+      const shade = 0.82 + u * 0.22;
+      colors[vi] = col.r * shade;
+      colors[vi + 1] = col.g * shade;
+      colors[vi + 2] = col.b * shade;
+    }
+    if (r < rows.length - 1) {
+      for (let c = 0; c < cols - 1; c++) {
+        const a = r * cols + c;
+        const b = a + 1;
+        const d = a + cols;
+        const e = d + 1;
+        if (side < 0) indices.push(a, d, b, b, d, e);
+        else indices.push(a, b, d, b, e, d);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.96,
+      metalness: 0.02,
+      flatShading: true
+    })
+  );
+}
+
+function buildCa84Scenery(
+  scenery: THREE.Group,
+  signsGroup: THREE.Group,
+  samples: TrackPointSample[],
+  totalLength: number,
+  textures: THREE.Texture[]
+): void {
+  const leftHill = buildCa84Hillside(samples, -1, totalLength);
+  const rightHill = buildCa84Hillside(samples, 1, totalLength);
+  leftHill.receiveShadow = true;
+  rightHill.receiveShadow = true;
+  scenery.add(leftHill, rightHill);
+
+  const trunkGeo = new THREE.CylinderGeometry(0.42, 0.7, 10.5, 5);
+  const redwoodCrownGeo = new THREE.ConeGeometry(2.8, 16.5, 6);
+  const oakCrownGeo = new THREE.SphereGeometry(3.1, 6, 5);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2c1c, roughness: 0.94 });
+  const redwoodMat = new THREE.MeshStandardMaterial({ color: 0x164a2c, roughness: 0.86 });
+  const oakMat = new THREE.MeshStandardMaterial({ color: 0x4a6a28, roughness: 0.88 });
+  const TREE_COUNT = 2800;
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, TREE_COUNT);
+  const redwoods = new THREE.InstancedMesh(redwoodCrownGeo, redwoodMat, TREE_COUNT);
+  const oaks = new THREE.InstancedMesh(oakCrownGeo, oakMat, TREE_COUNT);
+  let trunkI = 0;
+  let redI = 0;
+  let oakI = 0;
+  let guard = 0;
+  const stride = Math.max(1, Math.floor(samples.length / 1400));
+  while (trunkI < TREE_COUNT && guard < 18000) {
+    guard++;
+    const si = (guard * 17) % samples.length;
+    if (si % stride === 0 && guard > samples.length) {
+      /* keep spreading */
+    }
+    const sample = samples[si];
+    const t = sample.s / totalLength;
+    const dens = t > 0.22 && t < 0.68 ? 1 : t < 0.1 || t > 0.88 ? 0.28 : 0.55;
+    if (hash2(guard, si) > dens) continue;
+    const side = hash2(si, guard) > 0.5 ? 1 : -1;
+    const lat = 10 + hash2(guard, 8.1) * 96;
+    if (lat < 9) continue;
+    const hills = ca84HillAtS(sample.s);
+    const delta = side < 0 ? hills.left : hills.right;
+    const u = clamp((lat - 10) / 96, 0, 1);
+    const x = sample.x + sample.rx * side * lat;
+    const z = sample.z + sample.rz * side * lat;
+    const y = sample.y + delta * (0.2 + u * 1.85) + (8 + Math.abs(delta) * 0.55) * u * u - 0.4;
+    const sc = (t > 0.22 && t < 0.68 ? 1.15 : 0.78) + hash2(x, z) * 0.55;
+    const yaw = hash2(z, x) * Math.PI * 2;
+    if (t > 0.18 && t < 0.78 && hash2(z, guard) > 0.32) {
+      setInstance(trunks, trunkI, x, y + 5.2 * sc, z, sc, sc * 1.35, sc, yaw);
+      setInstance(redwoods, redI, x, y + 14.8 * sc, z, sc, sc * 1.25, sc, yaw);
+      redI++;
+    } else {
+      setInstance(trunks, trunkI, x, y + 3.6 * sc, z, sc * 0.85, sc * 0.9, sc * 0.85, yaw);
+      setInstance(oaks, oakI, x, y + 8.4 * sc, z, sc, sc, sc, yaw);
+      oakI++;
+    }
+    trunkI++;
+  }
+  trunks.count = trunkI;
+  redwoods.count = redI;
+  oaks.count = oakI;
+  trunks.instanceMatrix.needsUpdate = true;
+  redwoods.instanceMatrix.needsUpdate = true;
+  oaks.instanceMatrix.needsUpdate = true;
+  scenery.add(trunks, redwoods, oaks);
+
+  const end = samples[samples.length - 1];
+  const oceanMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uDeep: { value: new THREE.Color('#0a4a6a') },
+      uShallow: { value: new THREE.Color('#2a8aaa') },
+      uSun: { value: new THREE.Color('#ffd08a') }
+    },
+    vertexShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vWave;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        float w = sin(p.x * 0.012 + uTime * 0.55) * 0.45 + cos(p.y * 0.01 + uTime * 0.4) * 0.32;
+        p.z += w;
+        vWave = w;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uDeep;
+      uniform vec3 uShallow;
+      uniform vec3 uSun;
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vWave;
+      void main() {
+        vec3 col = mix(uDeep, uShallow, vUv.y * 0.55 + 0.18);
+        col += uSun * (0.12 + 0.16 * sin(vUv.x * 28.0 + uTime));
+        col += vec3(0.35, 0.4, 0.32) * abs(vWave) * 0.12;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(9000, 7000, 36, 28), oceanMat);
+  ocean.rotation.x = -Math.PI / 2;
+  ocean.position.set(end.x - 4010, end.y - 18, end.z);
+  ocean.onBeforeRender = () => {
+    oceanMat.uniforms.uTime.value = performance.now() * 0.001;
+  };
+  scenery.add(ocean);
+
+  const labels: Record<string, string> = {
+    'PALO ALTO / WOODSIDE RD': 'PALO ALTO · CA-84 WEST',
+    'WOODSIDE VILLAGE': 'WOODSIDE',
+    "SKYLINE BLVD · ALICE'S": "SKYLINE BLVD · ALICE'S 1481 FT",
+    'LA HONDA REDWOODS': 'LA HONDA REDWOODS',
+    'SAN GREGORIO': 'SAN GREGORIO',
+    'PACIFIC OCEAN · HWY 1': 'HWY 1 · PACIFIC OCEAN FINISH'
+  };
+  for (const lm of CA84_REAL_DATA.landmarks) {
+    const idx = clamp(Math.round(lm.s / (samples[1]?.s || 6)), 0, samples.length - 1);
+    const label = labels[lm.name] ?? lm.name;
+    addCaltransGantry(signsGroup, samples[idx], label, textures);
+  }
+}
+
 export function buildTrack(id: TrackId): TrackRuntime {
   const def = getTrackDefinition(id);
+  const isPointToPoint = Boolean(def.isPointToPoint);
   const curvePoints = def.points.map((p) => new THREE.Vector3(p.x, p.y, p.z));
-  const curve = new THREE.CatmullRomCurve3(curvePoints, true, 'centripetal', 0.5);
+  const curve = new THREE.CatmullRomCurve3(curvePoints, !isPointToPoint, 'centripetal', 0.5);
   const totalLength = curve.getLength();
-  const { samples, step } = buildFrames(curve, def, totalLength);
+  const stepM = id === 'ca-84' ? 6 : SAMPLE_STEP_M;
+  const { samples, step } = buildFrames(curve, def, totalLength, stepM);
   const count = samples.length;
 
   const group = new THREE.Group();
   group.name = `track-${id}`;
+  const proceduralSceneryGroup = new THREE.Group();
+  proceduralSceneryGroup.name = 'proceduralSceneryGroup';
+  group.add(proceduralSceneryGroup);
   const textures: THREE.Texture[] = [];
   const anisotropy = 8;
 
@@ -1458,7 +1760,11 @@ export function buildTrack(id: TrackId): TrackRuntime {
   });
 
   const halfW = (s: TrackPointSample) => s.roadWidth * 0.5;
-  const road = new THREE.Mesh(buildRibbon(samples, (s) => -halfW(s), (s) => halfW(s), 0.02, 8), asphaltMat);
+  const roadClosed = !isPointToPoint;
+  const road = new THREE.Mesh(
+    buildRibbon(samples, (s) => -halfW(s), (s) => halfW(s), 0.02, 8, roadClosed, stepM),
+    asphaltMat
+  );
   road.receiveShadow = true;
   road.castShadow = false;
   group.add(road);
@@ -1471,11 +1777,11 @@ export function buildTrack(id: TrackId): TrackRuntime {
   });
   const shoulderDry = new THREE.Color(shoulderDryColor);
   const shoulderL = new THREE.Mesh(
-    buildRibbon(samples, (s) => -halfW(s) - SHOULDER_WIDTH, (s) => -halfW(s), 0.0, 10),
+    buildRibbon(samples, (s) => -halfW(s) - SHOULDER_WIDTH, (s) => -halfW(s), 0.0, 10, roadClosed, stepM),
     shoulderMat
   );
   const shoulderR = new THREE.Mesh(
-    buildRibbon(samples, (s) => halfW(s), (s) => halfW(s) + SHOULDER_WIDTH, 0.0, 10),
+    buildRibbon(samples, (s) => halfW(s), (s) => halfW(s) + SHOULDER_WIDTH, 0.0, 10, roadClosed, stepM),
     shoulderMat
   );
   shoulderL.receiveShadow = true;
@@ -1490,7 +1796,7 @@ export function buildTrack(id: TrackId): TrackRuntime {
     roughness: 0.55,
     metalness: 0.04
   });
-  if (!isDirt) {
+  if (!isDirt && !isPointToPoint) {
     const curbSamples = samples.filter((s) => Math.abs(s.curvature) > 0.012);
     if (curbSamples.length > 8) {
       const curbL = new THREE.Mesh(
@@ -1552,9 +1858,18 @@ export function buildTrack(id: TrackId): TrackRuntime {
   if (id === 'pacific-canyon') buildPacificScenery(group, samples, textures);
   else if (id === 'alpenpass-gp') buildAlpenScenery(group, samples, textures);
   else if (id === 'redwood-mx') buildRedwoodScenery(group, samples, textures);
-  else buildTokyoScenery(group, samples, textures, def);
+  else if (id === 'neo-tokyo') buildTokyoScenery(group, samples, textures, def);
+  else if (id === 'ca-84') buildCa84Scenery(proceduralSceneryGroup, group, samples, totalLength, textures);
 
   const sampleAtS = (s: number): TrackPointSample => {
+    if (isPointToPoint) {
+      const sw = clamp(s, 0, totalLength - 0.01);
+      const f = sw / step;
+      const i = Math.min(Math.floor(f), count - 2);
+      const t = f - i;
+      if (t < 1e-6) return copySample(samples[i], sw);
+      return lerpSample(samples[i], samples[i + 1], t, sw);
+    }
     const sw = wrapS(s, totalLength);
     const f = sw / step;
     const i = Math.floor(f) % count;
@@ -1570,6 +1885,20 @@ export function buildTrack(id: TrackId): TrackRuntime {
   };
 
   const searchRange = (x: number, z: number, i0: number, i1: number): { index: number; d2: number } => {
+    if (isPointToPoint) {
+      const lo = clamp(i0, 0, count - 1);
+      const hi = clamp(i1, 0, count - 1);
+      let bestI = lo;
+      let bestD = dist2(bestI, x, z);
+      for (let i = lo + 1; i <= hi; i++) {
+        const d = dist2(i, x, z);
+        if (d < bestD) {
+          bestD = d;
+          bestI = i;
+        }
+      }
+      return { index: bestI, d2: bestD };
+    }
     let bestI = ((i0 % count) + count) % count;
     let bestD = dist2(bestI, x, z);
     const span = i1 - i0;
@@ -1588,38 +1917,51 @@ export function buildTrack(id: TrackId): TrackRuntime {
     let bestI = 0;
     let bestD = Infinity;
     let usedLocal = false;
+    const window = isPointToPoint ? QUERY_WINDOW * 2 : QUERY_WINDOW;
 
     if (hintS !== undefined) {
-      const hintI = Math.floor(wrapS(hintS, totalLength) / step) % count;
-      const local = searchRange(x, z, hintI - QUERY_WINDOW, hintI + QUERY_WINDOW);
-      const edge = Math.min(
-        (local.index - (hintI - QUERY_WINDOW) + count) % count,
-        (hintI + QUERY_WINDOW - local.index + count) % count
-      );
-      if (edge > 3 && local.d2 < 28 * 28) {
-        bestI = local.index;
-        bestD = local.d2;
-        usedLocal = true;
+      const hintI = isPointToPoint
+        ? clamp(Math.floor(clamp(hintS, 0, totalLength - 0.01) / step), 0, count - 1)
+        : Math.floor(wrapS(hintS, totalLength) / step) % count;
+      const local = searchRange(x, z, hintI - window, hintI + window);
+      if (isPointToPoint) {
+        if (local.d2 < 40 * 40) {
+          bestI = local.index;
+          bestD = local.d2;
+          usedLocal = true;
+        }
+      } else {
+        const edge = Math.min(
+          (local.index - (hintI - window) + count) % count,
+          (hintI + window - local.index + count) % count
+        );
+        if (edge > 3 && local.d2 < 28 * 28) {
+          bestI = local.index;
+          bestD = local.d2;
+          usedLocal = true;
+        }
       }
     }
 
     if (!usedLocal) {
       let coarseI = 0;
       let coarseD = Infinity;
-      for (let i = 0; i < count; i += 8) {
+      const coarseStep = isPointToPoint ? 12 : 8;
+      for (let i = 0; i < count; i += coarseStep) {
         const d = dist2(i, x, z);
         if (d < coarseD) {
           coarseD = d;
           coarseI = i;
         }
       }
-      const fine = searchRange(x, z, coarseI - 12, coarseI + 12);
+      const finePad = isPointToPoint ? 24 : 12;
+      const fine = searchRange(x, z, coarseI - finePad, coarseI + finePad);
       bestI = fine.index;
       bestD = fine.d2;
     }
 
-    const prev = samples[(bestI - 1 + count) % count];
-    const next = samples[(bestI + 1) % count];
+    const prev = isPointToPoint ? samples[Math.max(0, bestI - 1)] : samples[(bestI - 1 + count) % count];
+    const next = isPointToPoint ? samples[Math.min(count - 1, bestI + 1)] : samples[(bestI + 1) % count];
     const cur = samples[bestI];
 
     const projectSeg = (a: TrackPointSample, b: TrackPointSample) => {
@@ -1630,7 +1972,8 @@ export function buildTrack(id: TrackId): TrackRuntime {
       const px = a.x + abx * t;
       const pz = a.z + abz * t;
       const d2 = (px - x) * (px - x) + (pz - z) * (pz - z);
-      return { t, d2, s: wrapS(a.s + t * step, totalLength) };
+      const segS = isPointToPoint ? clamp(a.s + t * step, 0, totalLength - 0.01) : wrapS(a.s + t * step, totalLength);
+      return { t, d2, s: segS };
     };
 
     const pPrev = projectSeg(prev, cur);
@@ -1733,12 +2076,20 @@ export function buildTrack(id: TrackId): TrackRuntime {
     totalLength,
     roadWidth: def.roadWidth,
     isDirt,
+    isPointToPoint,
+    geoOrigin:
+      id === 'ca-84'
+        ? { lat: CA84_REAL_DATA.originLat, lon: CA84_REAL_DATA.originLon, elevM: CA84_REAL_DATA.originElevM }
+        : undefined,
     group,
     sampleAtS,
     queryPosition,
     getMinimapPoints,
     getRecommendedSpeedMs,
     setWetness,
+    setProceduralSceneryVisible: (visible: boolean) => {
+      proceduralSceneryGroup.visible = visible;
+    },
     dispose: () => {
       disposeObject(group);
       for (const tex of textures) tex.dispose();

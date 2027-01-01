@@ -16,6 +16,12 @@ import type {
 import type { TrackRuntime } from './interfaces';
 import { TRACK_CATALOG } from './world/TrackData';
 import { buildTrack } from './world/TrackBuilder';
+import {
+  GoogleTilesOverlay,
+  loadGoogleTilesConfig,
+  saveGoogleTilesConfig,
+  type GoogleTilesConfig
+} from './world/GoogleTilesOverlay';
 import { createEnvironment } from './world/EnvironmentManager';
 import { createEffectsManager } from './scene/EffectsManager';
 import { createEngineAudio, DEFAULT_WORKSHOP } from './audio/EngineAudio';
@@ -71,7 +77,7 @@ function loadPrefs(): SavedPrefs {
     const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
     if (!raw || typeof raw !== 'object') return defaults;
     if (typeof raw.bikeId === 'string' && BIKE_BY_ID[raw.bikeId]) defaults.bikeId = raw.bikeId;
-    if (raw.trackId === 'pacific-canyon' || raw.trackId === 'alpenpass-gp' || raw.trackId === 'neo-tokyo' || raw.trackId === 'redwood-mx') {
+    if (raw.trackId === 'pacific-canyon' || raw.trackId === 'alpenpass-gp' || raw.trackId === 'neo-tokyo' || raw.trackId === 'redwood-mx' || raw.trackId === 'ca-84') {
       defaults.trackId = raw.trackId;
     }
     if (raw.mode === 'race' || raw.mode === 'time-attack' || raw.mode === 'free-ride') defaults.mode = raw.mode;
@@ -126,6 +132,8 @@ class MotoFitApexApp {
   private holdingRevBtn = false;
 
   private activeTrack: TrackRuntime | null = null;
+  private googleTiles: GoogleTilesOverlay;
+  private googleTilesCfg: GoogleTilesConfig;
   private playerRig: MotorcycleRig3D | null = null;
   private aiRigs: MotorcycleRig3D[] = [];
   private ghostRig: MotorcycleRig3D | null = null;
@@ -163,6 +171,8 @@ class MotoFitApexApp {
     this.prefs = loadPrefs();
 
     this.env = createEnvironment(this.canvasRoot);
+    this.googleTiles = new GoogleTilesOverlay(this.env.scene);
+    this.googleTilesCfg = loadGoogleTilesConfig();
     this.env.setQuality(this.prefs.quality);
     this.env.setAdaptive120Hz?.(this.prefs.adaptive120Hz);
     this.effects = createEffectsManager(this.env.scene);
@@ -261,6 +271,11 @@ class MotoFitApexApp {
         this.cam.setHelmetConfig(this.prefs.helmetCam);
         this.savePrefs();
         if ('mirrorsEnabled' in partial || 'visorRainEnabled' in partial) this.renderGarageUI();
+      },
+      onUpdateGoogleTiles: (partial) => {
+        this.googleTilesCfg = { ...this.googleTilesCfg, ...partial };
+        saveGoogleTilesConfig(this.googleTilesCfg);
+        if ('enabled' in partial) this.renderGarageUI();
       },
       onUpdateWorkshop: (partial) => {
         this.audio.setWorkshopConfig?.(partial);
@@ -454,6 +469,7 @@ class MotoFitApexApp {
   };
 
   private clearRaceObjects(): void {
+    this.googleTiles.disable();
     if (this.activeTrack) {
       this.env.scene.remove(this.activeTrack.group);
       this.activeTrack.dispose();
@@ -532,6 +548,7 @@ class MotoFitApexApp {
       ffbStatus: this.ffb.getStatus(),
       helmetCam: this.prefs.helmetCam,
       workshop: this.audio.getWorkshopConfig?.() ?? { ...DEFAULT_WORKSHOP },
+      googleTiles: this.googleTilesCfg,
       volume: this.prefs.volume,
       gpuName: this.env.getGpuName(),
       captureTarget: this.input.getCaptureState()
@@ -590,13 +607,28 @@ class MotoFitApexApp {
     this.env.scene.add(this.activeTrack.group);
     this.raceHUD.setTrack(this.activeTrack);
 
+    // Optional live Google Photorealistic 3D Tiles overlay on real-world GPS tracks (e.g. CA-84)
+    if (this.activeTrack.geoOrigin && this.googleTilesCfg.enabled && this.googleTilesCfg.apiKey.trim()) {
+      this.googleTiles.enable(
+        this.googleTilesCfg.apiKey.trim(),
+        this.activeTrack.geoOrigin,
+        this.env.camera,
+        this.env.renderer
+      );
+      this.googleTiles.setVerticalOffset(this.googleTilesCfg.heightOffsetM);
+      this.activeTrack.setProceduralSceneryVisible?.(false);
+    } else {
+      this.googleTiles.disable();
+      this.activeTrack.setProceduralSceneryVisible?.(true);
+    }
+
     // Ensure player bike rig exists cleanly for racing
     this.buildShowroomBike();
     this.playerRig!.setHeadlight(this.headlightOn);
 
     // Physics setup (P6 grid slot in race mode, start line in time-attack/free-ride)
     this.physics = new MotorcyclePhysics(bike, this.activeTrack);
-    const startS = this.prefs.mode === 'race' ? -27 : 0;
+    const startS = this.activeTrack.isPointToPoint ? 30 : this.prefs.mode === 'race' ? -27 : 0;
     const startLat = this.prefs.mode === 'race' ? 1.8 : 0;
     this.physics.resetOnTrack(bike, this.activeTrack, startS, startLat);
     this.prevGear = this.physics.state.gear;
@@ -939,6 +971,7 @@ class MotoFitApexApp {
     // Camera (with track apex look-ahead!), World IBL, Wet Road, Live Rearview Mirrors, FX, Audio, HUD
     const inHelmet = this.cam.mode === 'helmet';
     this.cam.updateRace(this.env.camera, st, this.playerRig, input.lookBack, paused ? 0 : dt, this.activeTrack);
+    this.googleTiles.update(this.env.camera, this.env.renderer);
     this._vPos.set(st.x, st.y, st.z);
     this.env.update(this._vPos, st.speedMs, paused ? 0 : dt);
 

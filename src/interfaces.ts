@@ -61,12 +61,15 @@ export interface TrackRuntime {
   totalLength: number;
   roadWidth: number;
   isDirt?: boolean;
+  isPointToPoint?: boolean;
+  geoOrigin?: { lat: number; lon: number; elevM: number };
   group: THREE.Group;
   sampleAtS(s: number): TrackPointSample;
   queryPosition(x: number, z: number, hintS?: number): TrackQueryResult;
   getMinimapPoints(): Array<{ x: number; z: number }>;
   getRecommendedSpeedMs(s: number): number;
   setWetness?(wetness: number, envMap?: THREE.Texture | null): void;
+  setProceduralSceneryVisible?(visible: boolean): void;
   dispose(): void;
 }
 
