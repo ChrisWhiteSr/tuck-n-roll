@@ -164,7 +164,7 @@ export class GarageUI {
       </header>
 
       <div class="garage-body">
-        <aside class="roster-rail">
+        <aside class="roster-rail" id="roster-rail">
           <div class="roster-head">
             <div class="roster-search-row">
               <input type="search" id="bike-search" class="roster-search" placeholder="Search ${state.bikes.length} bikes..." value="${this.escapeAttr(this.searchQuery)}" />
@@ -183,6 +183,11 @@ export class GarageUI {
               <div class="hero-make">${b.make} · ${b.cls.toUpperCase()} · ${b.perf.tier} CLASS</div>
               <div class="hero-name">${b.name}</div>
               <div class="hero-sub">${b.yr} · ${b.eng} · ${b.perf.hp} HP · ${imp ? Math.round(b.kg * 2.2046) + ' lb' : b.kg + ' kg'}${pb ? ' · PB ' + formatLapTime(pb) : ''}</div>
+              <div class="mobile-bike-bar">
+                <button type="button" class="cam-btn" id="btn-prev-bike" aria-label="Previous bike">‹ PREV</button>
+                <button type="button" class="cam-btn on" id="btn-browse-bikes">BIKES (${state.bikes.length})</button>
+                <button type="button" class="cam-btn" id="btn-next-bike" aria-label="Next bike">NEXT ›</button>
+              </div>
             </div>
             <div class="cam-presets">
               ${(['hero', 'side', 'cockpit', 'rear'] as ShowroomPreset[])
@@ -713,6 +718,20 @@ export class GarageUI {
       el.addEventListener('click', () => {
         this.callbacks.onSetUnits((el as HTMLElement).dataset.unit as UnitSystem);
       });
+    });
+
+    // Mobile quick bike switcher (Prev / All Bikes / Next)
+    const stepBike = (delta: number) => {
+      const list = this.lastState.bikes;
+      if (!list.length) return;
+      const idx = list.findIndex((x) => x.id === this.lastState.selectedBike.id);
+      const next = list[(idx + delta + list.length) % list.length];
+      if (next) this.callbacks.onSelectBike(next.id);
+    };
+    this.container.querySelector('#btn-prev-bike')?.addEventListener('click', () => stepBike(-1));
+    this.container.querySelector('#btn-next-bike')?.addEventListener('click', () => stepBike(1));
+    this.container.querySelector('#btn-browse-bikes')?.addEventListener('click', () => {
+      this.container.querySelector('#roster-rail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     // Camera presets

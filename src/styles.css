@@ -1585,6 +1585,8 @@ button.touch-steer-pad.active,
   .touch-rotate-hint { display: none !important; }
 }
 
+.mobile-bike-bar { display: none; }
+
 /* ================= MOBILE: GARAGE + HUD ================= */
 @media (max-width: 960px), (max-height: 520px) and (pointer: coarse) {
   /* Garage: one scrolling column, stage first. The shell stays pointer-events:none
@@ -1621,6 +1623,12 @@ button.touch-steer-pad.active,
     padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left));
   }
   .stage-top { flex-wrap: wrap; }
+  .mobile-bike-bar {
+    display: flex !important;
+    gap: 6px;
+    margin-top: 6px;
+    pointer-events: auto;
+  }
   .hero-name { font-size: 30px; }
   .orbit-hint { display: none; }
   .center-stage .launch-dock {
