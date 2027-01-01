@@ -1434,3 +1434,361 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* ================= TOUCH SAFETY ================= */
+canvas,
+.race-hud,
+.touch-controls {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ================= TOUCH CONTROLS (TouchControls.ts) ================= */
+.touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+.touch-controls[hidden],
+.touch-rotate-hint[hidden] {
+  display: none !important;
+}
+.touch-controls button {
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-left,
+.touch-right {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.touch-left { left: max(12px, env(safe-area-inset-left)); align-items: flex-start; }
+.touch-right { right: max(12px, env(safe-area-inset-right)); align-items: flex-end; }
+
+.touch-pedals {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.touch-steer-pad:not(button) {
+  display: flex;
+  gap: 8px;
+}
+
+button.touch-steer-pad,
+.touch-steer-pad:not(button) > *,
+.touch-gas-btn,
+.touch-brk-btn,
+.touch-pill {
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: rgba(12, 15, 22, 0.58);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #f4f1ea;
+  font-family: var(--cond);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+button.touch-steer-pad,
+.touch-steer-pad:not(button) > * {
+  width: 74px;
+  height: 68px;
+  font-size: 26px;
+}
+.touch-gas-btn {
+  width: 82px;
+  height: 92px;
+}
+.touch-brk-btn {
+  width: 72px;
+  height: 76px;
+}
+
+.touch-zone .touch-actions {
+  position: static;
+  transform: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.touch-top,
+.touch-pills {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+.touch-pill {
+  min-width: 46px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+button.touch-steer-pad.active,
+.touch-steer-pad:not(button) > .active,
+.touch-pill.active {
+  background: rgba(240, 168, 58, 0.88);
+  border-color: var(--accent);
+  color: #121519;
+}
+.touch-gas-btn.active {
+  background: rgba(76, 214, 149, 0.9);
+  border-color: var(--good);
+  color: #0d1511;
+}
+.touch-brk-btn.active {
+  background: rgba(230, 88, 76, 0.92);
+  border-color: var(--bad);
+  color: #fff;
+}
+
+.touch-rotate-hint {
+  position: absolute;
+  top: calc(max(8px, env(safe-area-inset-top)) + 164px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(12, 15, 22, 0.58);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+@media (orientation: landscape) {
+  .touch-rotate-hint { display: none !important; }
+}
+
+/* ================= MOBILE: GARAGE + HUD ================= */
+@media (max-width: 960px), (max-height: 520px) and (pointer: coarse) {
+  /* Garage: one scrolling column, stage first. The shell stays pointer-events:none
+     so drags over the bike still reach the canvas; panels chain scroll to it. */
+  .garage-shell {
+    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .topbar {
+    min-height: 48px;
+    gap: 10px;
+    padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  }
+  .brand { font-size: 19px; }
+  .topbar .tiny-btn {
+    margin-left: 0 !important;
+    white-space: nowrap;
+  }
+
+  .garage-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .center-stage {
+    order: -1;
+    min-height: max(300px, calc(100vh - 96px));
+    min-height: max(300px, calc(100dvh - 96px));
+    padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left));
+  }
+  .stage-top { flex-wrap: wrap; }
+  .hero-name { font-size: 30px; }
+  .orbit-hint { display: none; }
+  .center-stage .launch-dock {
+    margin-top: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .track-cards {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .track-card {
+    flex: 1 0 150px;
+    min-width: 150px;
+    scroll-snap-align: start;
+  }
+
+  .roster-rail {
+    max-height: 420px;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+  }
+  .roster-list {
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .right-panel {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .panel-scroll { overflow-y: visible; }
+
+  /* iOS zooms into inputs below 16px */
+  .roster-search,
+  .lookup-input,
+  .spec-field input,
+  .spec-field select {
+    font-size: 16px;
+  }
+
+  .modal-card {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    touch-action: pan-y;
+    padding: 16px;
+  }
+
+  /* Race HUD */
+  .race-hud {
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .hud-top { gap: 8px; }
+  .hud-card { padding: 6px 9px; }
+  .race-strip {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 3px 12px;
+  }
+  .strip-cell .k { font-size: 9px; }
+  .strip-cell .v { font-size: 15px; }
+  .strip-cell .v small { font-size: 10px; }
+
+  .minimap-wrap {
+    width: 96px;
+    height: 96px;
+    padding: 5px;
+    justify-content: center;
+  }
+  .minimap-wrap canvas {
+    width: 84px;
+    height: 68px;
+  }
+  .hud-meta-pill { display: none; }
+
+  .hud-bottom { justify-content: flex-end; }
+  .cluster-wrap {
+    flex: none;
+    gap: 10px;
+    padding: 8px 10px;
+    transform: scale(0.76);
+    transform-origin: bottom right;
+  }
+  .pedal-stack { display: none; }
+
+  .countdown-num { font-size: 64px; }
+  .alert-pill { font-size: 16px; }
+
+  .touch-top,
+  .touch-pills,
+  .touch-actions {
+    top: calc(max(8px, env(safe-area-inset-top)) + 118px);
+  }
+}
+
+@media (max-width: 640px) {
+  .hw-badge { display: none; }
+  .topbar { gap: 7px; }
+  .brand {
+    font-size: 16px;
+    letter-spacing: 0.08em;
+  }
+  .topbar .seg button {
+    padding: 5px 7px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+}
+
+/* Phone landscape: compact stage, then roster and inspector side by side */
+@media (max-height: 520px) and (pointer: coarse) {
+  .garage-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .center-stage {
+    grid-column: 1 / -1;
+    min-height: calc(100vh - 48px);
+    min-height: calc(100dvh - 48px);
+    padding-top: 6px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .hero-name { font-size: 24px; }
+  .hero-make { font-size: 11px; }
+  .hero-sub { font-size: 10px; }
+  .center-stage .launch-dock {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    padding: 8px;
+  }
+  .track-card { height: 64px; }
+  .launch-actions { gap: 4px; }
+  .ride-btn {
+    padding: 8px;
+    font-size: 18px;
+  }
+  .right-panel { border-left: 1px solid var(--line); }
+  .center-banner { top: 38%; }
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .hud-controls-hint { display: none; }
+}
+
+/* Keep the cluster clear of the thumb pads */
+@media (pointer: coarse) {
+  .hud-bottom { justify-content: center; }
+  .cluster-wrap {
+    transform: scale(0.72);
+    transform-origin: bottom center;
+  }
+  .orbit-hint { display: none; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .hud-bottom { padding-bottom: 112px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 760px) {
+  .touch-top,
+  .touch-pills,
+  .touch-actions {
+    top: max(8px, env(safe-area-inset-top));
+  }
+  .race-strip { max-width: 270px; }
+}

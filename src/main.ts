@@ -28,6 +28,7 @@ import { createEngineAudio, DEFAULT_WORKSHOP } from './audio/EngineAudio';
 import { buildMotorcycle3D, type MotorcycleRig3D } from './scene/BikeModelBuilder';
 import { disposeSharedBikeTextures, setBikeEnvMap, setBikeReflections } from './scene/BikeMaterials';
 import { InputManager } from './input/InputManager';
+import { TouchControls, isMobileTouchDevice } from './input/TouchControls';
 import { ForceFeedbackManager } from './input/ForceFeedbackManager';
 import { MotorcyclePhysics } from './physics/MotorcyclePhysics';
 import { AIRacerManager } from './ai/AIRacerManager';
@@ -54,6 +55,7 @@ interface SavedPrefs {
 }
 
 function loadPrefs(): SavedPrefs {
+  const mobile = isMobileTouchDevice();
   const defaults: SavedPrefs = {
     bikeId: 'aprilia-rs660',
     trackId: 'pacific-canyon',
@@ -61,14 +63,14 @@ function loadPrefs(): SavedPrefs {
     timeOfDay: 'golden',
     weather: 'clear',
     units: 'imperial',
-    quality: 'ultra',
+    quality: mobile ? 'performance' : 'ultra',
     adaptive120Hz: true,
     rider: { ...DEFAULT_RIDER },
     helmetCam: {
       lookToApex: 0.72,
       horizonLock: 0.65,
       fovOffset: 0,
-      mirrorsEnabled: true,
+      mirrorsEnabled: !mobile,
       visorRainEnabled: true
     },
     volume: 0.78
@@ -119,6 +121,7 @@ class MotoFitApexApp {
   private effects: ReturnType<typeof createEffectsManager>;
   private audio: ReturnType<typeof createEngineAudio>;
   private input: InputManager;
+  private touchControls: TouchControls;
   private ffb: ForceFeedbackManager;
   private ai: AIRacerManager;
   private race: RaceManager;
@@ -179,6 +182,7 @@ class MotoFitApexApp {
     this.audio = createEngineAudio();
     this.audio.setMasterVolume(this.prefs.volume);
     this.input = new InputManager();
+    this.touchControls = new TouchControls(this.uiRoot);
     this.ffb = new ForceFeedbackManager();
     this.ffb.connectBridge();
     this.ai = new AIRacerManager();
@@ -383,6 +387,7 @@ class MotoFitApexApp {
       onResume: () => {
         this.race.togglePause();
         this.canvasRoot.classList.add('racing');
+        this.touchControls.setVisible(isMobileTouchDevice());
       },
       onRestart: () => this.startSession(),
       onReturnGarage: () => this.enterGarage(),
@@ -393,13 +398,17 @@ class MotoFitApexApp {
       }
     });
 
-    // Unlock Web Audio on first user interaction anywhere
+    // Unlock Web Audio on first user interaction anywhere (including strict iOS Safari touchstart/touchend)
     const unlockOnce = () => {
       this.audio.unlock();
       window.removeEventListener('pointerdown', unlockOnce);
+      window.removeEventListener('touchstart', unlockOnce);
+      window.removeEventListener('touchend', unlockOnce);
       window.removeEventListener('keydown', unlockOnce);
     };
     window.addEventListener('pointerdown', unlockOnce);
+    window.addEventListener('touchstart', unlockOnce, { passive: true });
+    window.addEventListener('touchend', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce);
     window.addEventListener('resize', this.onResize);
     window.addEventListener('beforeunload', this.dispose);
@@ -575,6 +584,7 @@ class MotoFitApexApp {
     this.cam.setShowroomPreset('hero');
 
     this.canvasRoot.classList.remove('racing');
+    this.touchControls.setVisible(false);
     this.raceHUD.setVisible(false);
     this.garageUI.setVisible(true);
     this.renderGarageUI();
@@ -587,6 +597,7 @@ class MotoFitApexApp {
     this.screen = 'race';
     this.garageUI.setVisible(false);
     this.raceHUD.setVisible(true);
+    this.touchControls.setVisible(isMobileTouchDevice());
     this.canvasRoot.classList.add('racing');
 
     this.clearRaceObjects();
@@ -680,6 +691,7 @@ class MotoFitApexApp {
     this.fpsSmoothed = this.fpsSmoothed * 0.92 + instFps * 0.08;
 
     const speedForInput = this.physics ? this.physics.state.speedMs : 0;
+    this.input.setTouchSnapshot(this.touchControls.consumeSnapshot());
     const input = this.input.poll(dt, speedForInput);
     const cal = this.input.getCalibration();
 
@@ -767,6 +779,7 @@ class MotoFitApexApp {
       this.race.togglePause();
       const paused = this.race.telemetry.state === 'paused';
       this.canvasRoot.classList.toggle('racing', !paused);
+      this.touchControls.setVisible(!paused && isMobileTouchDevice());
     }
 
     if (input.cameraPressed && this.race.telemetry.state !== 'paused') {

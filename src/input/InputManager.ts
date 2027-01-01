@@ -1,4 +1,5 @@
 import type { ControlInputState, InputCalibration } from '../types';
+import type { TouchInputSnapshot } from './TouchControls';
 
 const KEY = 'motofit-apex.input.v2';
 const defaults: InputCalibration = {
@@ -27,7 +28,7 @@ const defaults: InputCalibration = {
   shiftDownButton: 5,
   cameraButton: 3,
   respawnButton: 1,
-  autoShift: true,
+  autoShift: true, // Also used on touch devices unless saved calibration overrides it.
   absEnabled: true,
   tcEnabled: true,
   wheelieControl: true
@@ -82,6 +83,7 @@ export class InputManager {
   private steer = 0;
   private gas = 0;
   private brake = 0;
+  private touchSnapshot: TouchInputSnapshot | null = null;
 
   constructor() {
     try {
@@ -120,6 +122,7 @@ export class InputManager {
     this.keys.clear();
     this.pressed.clear();
     this.steer = this.gas = this.brake = 0;
+    this.touchSnapshot = null;
   };
 
   private connect = (e: GamepadEvent) => {
@@ -497,6 +500,10 @@ export class InputManager {
     return { steer, rawWheelDeg: isWheel ? raw * 450 : 0, isWheel, pad };
   }
 
+  public setTouchSnapshot(snap: TouchInputSnapshot | null): void {
+    this.touchSnapshot = snap;
+  }
+
   poll(dt: number, speedMs = 0): ControlInputState {
     const pads = this.readPads();
     for (const index of this.pads.keys()) {
@@ -556,9 +563,12 @@ export class InputManager {
     const padClutch = !capturing ? this.readPedal(pads, 'clutch') : 0;
 
     // Blend seamlessly: wheel/pedals AND keyboard can all work at the exact same time!
-    const finalSteer = Math.abs(this.steer) > Math.abs(steerInfo.steer) ? this.steer : steerInfo.steer;
-    const finalThrottle = Math.max(this.gas, padThrottle);
-    const finalBrake = Math.max(this.brake, padBrake);
+    const hardwareOrKeyboardSteer = Math.abs(this.steer) > Math.abs(steerInfo.steer) ? this.steer : steerInfo.steer;
+    const touch = this.touchSnapshot?.active ? this.touchSnapshot : null;
+    const touchSteer = touch?.steer ?? 0;
+    const finalSteer = Math.abs(touchSteer) > Math.abs(hardwareOrKeyboardSteer) ? touchSteer : hardwareOrKeyboardSteer;
+    const finalThrottle = Math.max(this.gas, padThrottle, touch?.throttle ?? 0);
+    const finalBrake = Math.max(this.brake, padBrake, touch?.brake ?? 0);
 
     // Listen for button presses across ALL connected controllers simultaneously!
     const c = this.cal;
@@ -591,15 +601,15 @@ export class InputManager {
       brake: finalBrake,
       clutch: padClutch,
       rearBrake: Number(held('Space')),
-      tuck: held('ShiftLeft', 'KeyT') || anyGamepadButton0,
+      tuck: held('ShiftLeft', 'KeyT') || anyGamepadButton0 || (touch?.tuck ?? false),
       wheeliePull: held('ControlLeft', 'ControlRight') || held('KeyZ'),
       lookBack: held('KeyB'),
       shiftUpPressed: this.pressed.has('KeyE') || anyEdge(c.shiftUpButton, 5),
       shiftDownPressed: this.pressed.has('KeyQ') || anyEdge(c.shiftDownButton, 4),
-      cameraPressed: this.pressed.has('KeyC') || anyEdge(c.cameraButton),
-      respawnPressed: this.pressed.has('KeyR') || anyEdge(c.respawnButton),
+      cameraPressed: this.pressed.has('KeyC') || anyEdge(c.cameraButton) || (touch?.cameraPressed ?? false),
+      respawnPressed: this.pressed.has('KeyR') || anyEdge(c.respawnButton) || (touch?.respawnPressed ?? false),
       headlightPressed: this.pressed.has('KeyH') || anyEdge(2),
-      pausePressed: this.pressed.has('Escape') || this.pressed.has('KeyP') || anyEdge(9),
+      pausePressed: this.pressed.has('Escape') || this.pressed.has('KeyP') || anyEdge(9) || (touch?.pausePressed ?? false),
       activeDevice: pads.length > 0 ? detectedDevice : 'keyboard',
       deviceName: primaryPad ? primaryPad.id : 'Keyboard',
       rawWheelAngleDeg: steerInfo.rawWheelDeg,
@@ -607,6 +617,9 @@ export class InputManager {
     };
 
     this.pressed.clear();
+    if (touch && (touch.cameraPressed || touch.respawnPressed || touch.pausePressed)) {
+      this.touchSnapshot = { ...touch, cameraPressed: false, respawnPressed: false, pausePressed: false };
+    }
     return result;
   }
 
