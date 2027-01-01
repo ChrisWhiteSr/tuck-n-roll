@@ -154,6 +154,7 @@ export class GarageUI {
     this.container.innerHTML = `
       <header class="topbar">
         <div class="brand">TUCK <em>'N</em> ROLL</div>
+        <a href="./trailer.html" target="_blank" rel="noopener" class="tiny-btn" style="margin-left:12px;text-decoration:none;display:inline-flex;align-items:center;gap:5px">▶ TRAILER</a>
         <div class="grow"></div>
         <div class="hw-badge" id="garage-hw-badge"><i class="dot"></i><span>SCANNING INPUT...</span></div>
         <div class="seg" role="group" aria-label="Units">

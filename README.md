@@ -2,7 +2,8 @@
 
 A 3D WebGL motorcycle racing, motocross, and riding-ergonomics simulator built with Three.js, TypeScript, Web AudioWorklet DSP, and Logitech G920 wheel/pedal support.
 
-**Play Live:** [https://chriswhitesr.github.io/tuck-n-roll/](https://chriswhitesr.github.io/tuck-n-roll/)
+**Play Live:** [https://chriswhitesr.github.io/tuck-n-roll/](https://chriswhitesr.github.io/tuck-n-roll/)  
+**Watch Official 30s Trailer:** [https://chriswhitesr.github.io/tuck-n-roll/trailer.html](https://chriswhitesr.github.io/tuck-n-roll/trailer.html)
 
 ## Highlights
 

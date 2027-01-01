@@ -7,6 +7,9 @@ dist/
 # Raw local download staging folder (synced into public/audio/bikes/ for static hosting)
 Engine sounds/
 
+# Raw local master trailer (web-optimized 1080p copy is hosted at public/trailer.mp4)
+Tuck-n-Roll-Hype-Trailer.mp4
+
 # Compiled .NET native FFB bridge artifacts (build locally with `dotnet build`)
 tools/g920-ffb-bridge/bin/
 tools/g920-ffb-bridge/obj/
