@@ -1,0 +1,166 @@
+{
+  "filesCount": 16,
+  "matchedBikesCount": 22,
+  "exactCount": 17,
+  "manifest": {
+    "ducati-748": {
+      "file": "./audio/bikes/Ducati%20748.mp3",
+      "filename": "Ducati 748.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 266424
+    },
+    "ducati-916": {
+      "file": "./audio/bikes/Ducati%20916.mp3",
+      "filename": "Ducati 916.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 388706
+    },
+    "ducati-st4": {
+      "file": "./audio/bikes/Ducati%20ST4.mp3",
+      "filename": "Ducati ST4.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 854742
+    },
+    "honda-cbr1100xx": {
+      "file": "./audio/bikes/Honda%20CBR1100XX%20Super%20Blackbird.mp3",
+      "filename": "Honda CBR1100XX Super Blackbird.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 346663
+    },
+    "honda-cbr600rr": {
+      "file": "./audio/bikes/Honda%20CBR600RR.mp3",
+      "filename": "Honda CBR600RR.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 190435
+    },
+    "honda-cbr900rr": {
+      "file": "./audio/bikes/Honda%20CBR900RR.mp3",
+      "filename": "Honda CBR900RR.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 129967
+    },
+    "honda-xr100r": {
+      "file": "./audio/bikes/Honda%20XR100.mp3",
+      "filename": "Honda XR100.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 523178
+    },
+    "kawasaki-ninja-h2": {
+      "file": "./audio/bikes/Kawasaki%20Ninja%20H2.mp3",
+      "filename": "Kawasaki Ninja H2.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 160831
+    },
+    "moto-guzzi-v11-sport": {
+      "file": "./audio/bikes/Moto%20Guzzi%20Griso%201100.mp3",
+      "filename": "Moto Guzzi Griso 1100.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 274961
+    },
+    "suzuki-hayabusa": {
+      "file": "./audio/bikes/Suzuki%20Hayabusa.mp3",
+      "filename": "Suzuki Hayabusa.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 200850
+    },
+    "suzuki-hayabusa-turbo": {
+      "file": "./audio/bikes/Suzuki%20Turbo%20Hayabusa.mp3",
+      "filename": "Suzuki Turbo Hayabusa.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 531438
+    },
+    "big-cc-racing": {
+      "file": "./audio/bikes/Suzuki%20Turbo%20Hayabusa.mp3",
+      "filename": "Suzuki Turbo Hayabusa.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 531438
+    },
+    "triumph-speed-triple-2001": {
+      "file": "./audio/bikes/Triumph%20Speed%20Triple%20955i.mp3",
+      "filename": "Triumph Speed Triple 955i.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 198955
+    },
+    "triumph-sprint-st": {
+      "file": "./audio/bikes/Triumph%20Sprint%20ST.mp3",
+      "filename": "Triumph Sprint ST.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 666159
+    },
+    "yamaha-yzf-r1": {
+      "file": "./audio/bikes/Yamaha%20R1.mp3",
+      "filename": "Yamaha R1.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 666688
+    },
+    "yamaha-yzf-r3": {
+      "file": "./audio/bikes/Yamaha%20R3.mp3",
+      "filename": "Yamaha R3.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 333613
+    },
+    "yamaha-yzf-r6": {
+      "file": "./audio/bikes/Yamaha%20R6.mp3",
+      "filename": "Yamaha R6.mp3",
+      "exact": true,
+      "sibling": false,
+      "sizeBytes": 1923281
+    },
+    "ducati-900ss": {
+      "file": "./audio/bikes/Ducati%20748.mp3",
+      "filename": "Ducati 748.mp3",
+      "exact": false,
+      "sibling": true,
+      "siblingOf": "ducati-748",
+      "sizeBytes": 266424
+    },
+    "moto-guzzi-v7-racer": {
+      "file": "./audio/bikes/Moto%20Guzzi%20Griso%201100.mp3",
+      "filename": "Moto Guzzi Griso 1100.mp3",
+      "exact": false,
+      "sibling": true,
+      "siblingOf": "moto-guzzi-v11-sport",
+      "sizeBytes": 274961
+    },
+    "moto-guzzi-v7-iii-racer": {
+      "file": "./audio/bikes/Moto%20Guzzi%20Griso%201100.mp3",
+      "filename": "Moto Guzzi Griso 1100.mp3",
+      "exact": false,
+      "sibling": true,
+      "siblingOf": "moto-guzzi-v11-sport",
+      "sizeBytes": 274961
+    },
+    "moto-guzzi-v7-iii-stone": {
+      "file": "./audio/bikes/Moto%20Guzzi%20Griso%201100.mp3",
+      "filename": "Moto Guzzi Griso 1100.mp3",
+      "exact": false,
+      "sibling": true,
+      "siblingOf": "moto-guzzi-v11-sport",
+      "sizeBytes": 274961
+    },
+    "moto-guzzi-v7-stone-corsa": {
+      "file": "./audio/bikes/Moto%20Guzzi%20Griso%201100.mp3",
+      "filename": "Moto Guzzi Griso 1100.mp3",
+      "exact": false,
+      "sibling": true,
+      "siblingOf": "moto-guzzi-v11-sport",
+      "sizeBytes": 274961
+    }
+  }
+}

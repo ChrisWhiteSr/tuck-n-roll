@@ -1,0 +1,143 @@
+{
+  "aprilia-rs660": {
+    "file": "/dashes/cluster-aprilia-rs660.jpg"
+  },
+  "big-cc-racing": {
+    "file": "/dashes/suzuki-hayabusa.jpg"
+  },
+  "ducati-748": {
+    "file": "/dashes/cluster-ducati-916.jpg"
+  },
+  "ducati-916": {
+    "file": "/dashes/cluster-ducati-916.jpg"
+  },
+  "ducati-900ss": {
+    "file": "/dashes/cluster-ducati-900ss.jpg"
+  },
+  "ducati-st4": {
+    "file": "/dashes/cluster-ducati-900ss.jpg"
+  },
+  "ducati-scrambler-cafe-racer": {
+    "file": "/dashes/cluster-retro-round.jpg"
+  },
+  "ducati-scrambler-icon": {
+    "file": "/dashes/cluster-retro-round.jpg"
+  },
+  "honda-cb500f": {
+    "file": "/dashes/cluster-honda-cbr600rr.jpg"
+  },
+  "honda-cbr600rr": {
+    "file": "/dashes/cluster-honda-cbr600rr.jpg"
+  },
+  "honda-cbr900rr": {
+    "file": "/dashes/cluster-honda-analog.jpg"
+  },
+  "honda-cbr1100xx": {
+    "file": "/dashes/cluster-honda-analog.jpg"
+  },
+  "honda-vfr750f": {
+    "file": "/dashes/cluster-honda-analog.jpg"
+  },
+  "honda-xr100r": {
+    "file": "/dashes/cluster-xr100r.jpg"
+  },
+  "husqvarna-svartpilen-401": {
+    "file": "/dashes/cluster-retro-round.jpg"
+  },
+  "husqvarna-svartpilen-801": {
+    "file": "/dashes/cluster-aprilia-rs660.jpg"
+  },
+  "husqvarna-vitpilen-701": {
+    "file": "/dashes/cluster-retro-round.jpg"
+  },
+  "kawasaki-eliminator-450": {
+    "file": "/dashes/cluster-retro-round.jpg"
+  },
+  "kawasaki-ninja-h2": {
+    "file": "/dashes/cluster-kawasaki-h2.jpg"
+  },
+  "kawasaki-z400": {
+    "file": "/dashes/cluster-kawasaki-h2.jpg"
+  },
+  "moto-guzzi-v11-sport": {
+    "file": "/dashes/moto-guzzi-v7-racer.jpg"
+  },
+  "moto-guzzi-v7-iii-racer": {
+    "file": "/dashes/moto-guzzi-v7-racer.jpg"
+  },
+  "moto-guzzi-v7-iii-stone": {
+    "file": "/dashes/moto-guzzi-v7-iii-stone.jpg"
+  },
+  "moto-guzzi-v7-racer": {
+    "file": "/dashes/moto-guzzi-v7-racer.jpg"
+  },
+  "moto-guzzi-v7-stone-corsa": {
+    "file": "/dashes/moto-guzzi-v7-stone-corsa.jpg"
+  },
+  "royal-enfield-continental-gt-650": {
+    "file": "/dashes/cluster-triumph-twin.jpg"
+  },
+  "suzuki-hayabusa": {
+    "file": "/dashes/suzuki-hayabusa.jpg"
+  },
+  "suzuki-hayabusa-turbo": {
+    "file": "/dashes/suzuki-hayabusa.jpg"
+  },
+  "triumph-bonneville": {
+    "file": "/dashes/cluster-triumph-twin.jpg"
+  },
+  "triumph-scrambler-400-x": {
+    "file": "/dashes/cluster-retro-round.jpg"
+  },
+  "triumph-speed-400": {
+    "file": "/dashes/cluster-retro-round.jpg"
+  },
+  "triumph-speed-triple-2001": {
+    "file": "/dashes/cluster-triumph-twin.jpg"
+  },
+  "triumph-sprint-st": {
+    "file": "/dashes/cluster-triumph-twin.jpg"
+  },
+  "triumph-street-cup": {
+    "file": "/dashes/cluster-triumph-twin.jpg"
+  },
+  "triumph-street-twin": {
+    "file": "/dashes/cluster-triumph-twin.jpg"
+  },
+  "triumph-thruxton": {
+    "file": "/dashes/cluster-triumph-twin.jpg"
+  },
+  "triumph-thruxton-400": {
+    "file": "/dashes/cluster-retro-round.jpg"
+  },
+  "triumph-thruxton-rs": {
+    "file": "/dashes/cluster-triumph-twin.jpg"
+  },
+  "yamaha-xsr700": {
+    "file": "/dashes/cluster-yamaha-xsr.jpg"
+  },
+  "yamaha-xsr900": {
+    "file": "/dashes/cluster-yamaha-xsr.jpg"
+  },
+  "yamaha-yzf-r1": {
+    "file": "/dashes/cluster-yamaha-r1.jpg"
+  },
+  "yamaha-yzf-r3": {
+    "file": "/dashes/cluster-yamaha-xsr.jpg"
+  },
+  "yamaha-yzf-r6": {
+    "file": "/dashes/cluster-yamaha-r1.jpg"
+  },
+  "ktm-250-sx": {
+    "file": "/dashes/cluster-xr100r.jpg"
+  },
+  "yamaha-yz490-1989": {
+    "file": "/dashes/cluster-xr100r.jpg"
+  },
+  "honda-cr80r-90s": {
+    "file": "/dashes/cluster-xr100r.jpg"
+  },
+  "honda-cr500r": {
+    "file": "/dashes/cluster-xr100r.jpg"
+  }
+}

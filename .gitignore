@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+
+# Raw local download staging folder (synced into public/audio/bikes/ for static hosting)
+Engine sounds/
+
+# Compiled .NET native FFB bridge artifacts (build locally with `dotnet build`)
+tools/g920-ffb-bridge/bin/
+tools/g920-ffb-bridge/obj/
