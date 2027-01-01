@@ -81,6 +81,7 @@ export class InputManager {
   private capture: Target | null = null;
   private baseline = new Map<number, number[]>();
   private steer = 0;
+  private touchSteerSmoothed = 0;
   private gas = 0;
   private brake = 0;
   private touchSnapshot: TouchInputSnapshot | null = null;
@@ -121,7 +122,7 @@ export class InputManager {
   private clearKeys = () => {
     this.keys.clear();
     this.pressed.clear();
-    this.steer = this.gas = this.brake = 0;
+    this.steer = this.touchSteerSmoothed = this.gas = this.brake = 0;
     this.touchSnapshot = null;
   };
 
@@ -562,10 +563,13 @@ export class InputManager {
     const padBrake = !capturing ? this.readPedal(pads, 'brake') : 0;
     const padClutch = !capturing ? this.readPedal(pads, 'clutch') : 0;
 
-    // Blend seamlessly: wheel/pedals AND keyboard can all work at the exact same time!
+    // Blend seamlessly: wheel/pedals, keyboard, and smooth progressive touch steering!
     const hardwareOrKeyboardSteer = Math.abs(this.steer) > Math.abs(steerInfo.steer) ? this.steer : steerInfo.steer;
     const touch = this.touchSnapshot?.active ? this.touchSnapshot : null;
-    const touchSteer = touch?.steer ?? 0;
+    const rawTouchSteer = touch?.steer ?? 0;
+    const touchRate = rawTouchSteer ? 3.6 - 1.6 * speed : 7.5 - 2.0 * speed;
+    this.touchSteerSmoothed = smooth(this.touchSteerSmoothed, rawTouchSteer, touchRate, safeDt);
+    const touchSteer = Math.sign(this.touchSteerSmoothed) * Math.pow(Math.abs(this.touchSteerSmoothed), 1.35);
     const finalSteer = Math.abs(touchSteer) > Math.abs(hardwareOrKeyboardSteer) ? touchSteer : hardwareOrKeyboardSteer;
     const finalThrottle = Math.max(this.gas, padThrottle, touch?.throttle ?? 0);
     const finalBrake = Math.max(this.brake, padBrake, touch?.brake ?? 0);

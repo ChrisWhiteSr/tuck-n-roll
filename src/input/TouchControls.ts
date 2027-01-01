@@ -265,10 +265,11 @@ export class TouchControls {
     // Fold beta at ±90° to keep the lateral tilt continuous through the Euler angle wrap.
     const roll = landscape ? Math.asin(Math.sin(raw * Math.PI / 180)) * 180 / Math.PI : raw;
     const direction = angle === 270 || angle === 180 ? -1 : 1;
-    const target = direction * Math.sign(roll) * Math.min(1, Math.max(0, (Math.abs(roll) - 3) / 27));
+    const mag = Math.min(1, Math.max(0, (Math.abs(roll) - 4) / 38));
+    const target = direction * Math.sign(roll) * Math.pow(mag, 1.35);
     const elapsed = this.lastTiltSample === undefined ? 16 : Math.max(1, e.timeStamp - this.lastTiltSample);
     this.lastTiltSample = e.timeStamp;
-    this.tiltSteer += (target - this.tiltSteer) * (1 - Math.exp(-elapsed / 70));
+    this.tiltSteer += (target - this.tiltSteer) * (1 - Math.exp(-elapsed / 110));
     if (target === 0 && Math.abs(this.tiltSteer) < 0.001) this.tiltSteer = 0;
   };
 }
